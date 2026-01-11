@@ -1,0 +1,44 @@
+
+const unlockKey = "7777"; // Set your key here
+const audioPlayer = new Audio(); // For background music
+function unlockPanel() {
+    const inputKey = document.getElementById('keyInput').value;
+    
+    if (inputKey === unlockKey) {
+        // 1. Voice Announcement
+        const speech = new SpeechSynthesisUtterance("Welcome to Biswajit Rabha panel download site");
+        speech.lang = 'en-US';
+        window.speechSynthesis.speak(speech);
+        // 2. Hide Login, Show Buttons
+        document.getElementById('loginSection').style.display = 'none';
+        document.getElementById('panelSection').style.display = 'block';
+        // 3. Start Background Music from Firebase
+        database.ref('settings/bgMusic').once('value', (snapshot) => {
+            audioPlayer.src = snapshot.val();
+            audioPlayer.loop = true;
+            audioPlayer.play();
+        });
+        loadButtons(); // Load the download buttons
+    } else {
+        alert("Wrong Key! Contact Biswajit Sir.");
+    }
+}
+// Function to load buttons dynamically from Firebase
+function loadButtons() {
+    const container = document.getElementById('buttonContainer');
+    database.ref('panels').on('value', (snapshot) => {
+        container.innerHTML = ""; // Clear old buttons
+        snapshot.forEach((childSnapshot) => {
+            const data = childSnapshot.val();
+            const btn = document.createElement('button');
+            btn.className = "download-btn";
+            btn.innerText = data.name;
+            btn.onclick = () => {
+                window.open(data.link, '_blank');
+                // Increment download count in Firebase
+                database.ref('stats/totalDown').transaction(curr => (curr || 0) + 1);
+            };
+            container.appendChild(btn);
+        });
+    });
+}
